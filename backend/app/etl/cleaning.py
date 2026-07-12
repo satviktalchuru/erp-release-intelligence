@@ -11,10 +11,13 @@ ENCODING_FIXES = {
     "”": '"',
     "–": "-",
     "—": "-",
-    " ": " ",
-    "•": "-",
-    "": "-",
+    " ": " ",  # non-breaking space
+    "•": "-",  # bullet
+    "­": "",   # soft hyphen
+    "​": "",   # zero-width space
 }
+# guard: an empty key would interleave the replacement between every character
+ENCODING_FIXES = {k: v for k, v in ENCODING_FIXES.items() if k}
 
 PAGE_NUMBER_LINE = re.compile(r"^\s*(page\s+)?\d{1,4}(\s+of\s+\d{1,4})?\s*$", re.IGNORECASE)
 

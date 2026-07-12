@@ -91,14 +91,49 @@ def upsert_chunks(db: Session, upload: Upload, chunks: list[dict]) -> dict[str, 
         row.cleaned_text = chunk["cleaned_text"]
         kept[chunk["chunk_key"]] = row
 
-    for stale in existing.values():
-        # remove features derived from stale chunks first (FK order)
-        feature = db.query(Feature).filter(Feature.chunk_id == stale.id).first()
-        if feature:
-            db.delete(feature)
-        db.delete(stale)
+    if existing:
+        _prune_chunks(db, [stale.id for stale in existing.values()])
     db.flush()
     return kept
+
+
+def _prune_chunks(db: Session, chunk_ids: list[int]) -> None:
+    """Delete stale chunks and every row that references them, in FK order."""
+    from app.models import Embedding
+
+    feature_ids = [
+        f.id for f in db.query(Feature.id).filter(Feature.chunk_id.in_(chunk_ids))
+    ]
+    if feature_ids:
+        db.query(FeatureEntity).filter(FeatureEntity.feature_id.in_(feature_ids)).delete(
+            synchronize_session=False
+        )
+        db.query(QATask).filter(QATask.feature_id.in_(feature_ids)).delete(
+            synchronize_session=False
+        )
+        db.query(RecommendedAction).filter(
+            RecommendedAction.feature_id.in_(feature_ids)
+        ).delete(synchronize_session=False)
+        db.query(Embedding).filter(
+            Embedding.entity_type == "feature", Embedding.entity_id.in_(feature_ids)
+        ).delete(synchronize_session=False)
+    # qa_tasks/actions from surviving features may still point at stale chunks
+    db.query(QATask).filter(QATask.chunk_id.in_(chunk_ids)).update(
+        {QATask.chunk_id: None}, synchronize_session=False
+    )
+    db.query(RecommendedAction).filter(RecommendedAction.chunk_id.in_(chunk_ids)).update(
+        {RecommendedAction.chunk_id: None}, synchronize_session=False
+    )
+    db.query(Embedding).filter(Embedding.chunk_id.in_(chunk_ids)).delete(
+        synchronize_session=False
+    )
+    if feature_ids:
+        db.query(Feature).filter(Feature.id.in_(feature_ids)).delete(
+            synchronize_session=False
+        )
+    db.query(DocumentChunk).filter(DocumentChunk.id.in_(chunk_ids)).delete(
+        synchronize_session=False
+    )
 
 
 def upsert_feature(db: Session, chunk: DocumentChunk, data: dict) -> Feature:

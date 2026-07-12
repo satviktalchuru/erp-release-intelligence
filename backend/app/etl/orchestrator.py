@@ -63,6 +63,8 @@ class _StageLogger:
         self.db.commit()
 
     def fail(self, log: ProcessingLog, error: str) -> None:
+        # the session may hold a broken transaction from the stage exception
+        self.db.rollback()
         log.finished_at = datetime.now(timezone.utc)
         log.duration_ms = (log.finished_at - log.started_at).total_seconds() * 1000
         log.status = "failed"
