@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# Local data (landing zone + bronze extracts stay out of git)
+data/
+
+# Environment
+.env
+
+# OS
+.DS_Store
