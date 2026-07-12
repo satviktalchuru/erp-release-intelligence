@@ -16,3 +16,5 @@ data/
 
 # OS
 .DS_Store
+backend/erp_release_intelligence.egg-info/
+frontend/tsconfig.tsbuildinfo
