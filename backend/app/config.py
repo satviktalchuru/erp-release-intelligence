@@ -32,3 +32,20 @@ class Settings(BaseSettings):
 settings = Settings()
 settings.landing_dir.mkdir(parents=True, exist_ok=True)
 settings.bronze_dir.mkdir(parents=True, exist_ok=True)
+
+# Settings that may be overridden from the app_settings table.
+# Precedence: environment/.env value wins, then DB row, then class default.
+DB_TUNABLE_KEYS = ("openai_api_key", "openai_model", "embedding_model")
+_env_pinned = {
+    key for key in DB_TUNABLE_KEYS
+    if getattr(settings, key) != Settings.model_fields[key].default
+}
+
+
+def refresh_runtime_settings(db) -> None:
+    """Overlay DB-stored settings onto the live settings object."""
+    from app.models import AppSetting
+
+    for row in db.query(AppSetting).filter(AppSetting.key.in_(DB_TUNABLE_KEYS)):
+        if row.key not in _env_pinned and row.value:
+            setattr(settings, row.key, row.value)

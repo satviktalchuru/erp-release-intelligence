@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { to: '/search', label: 'Search' },
   { to: '/data-quality', label: 'Data Quality' },
   { to: '/lineage', label: 'Lineage' },
+  { to: '/system', label: 'System' },
 ];
 
 export default function Layout({ children }: { children: ReactNode }) {

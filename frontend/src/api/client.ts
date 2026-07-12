@@ -239,6 +239,31 @@ export interface EntityFrequency {
   entities: { entity_type: string; entity_value: string; count: number }[];
 }
 
+export interface SystemHealth {
+  database: { ok: boolean; pgvector_version: string | null };
+  disk: { total_bytes: number; free_bytes: number; landing_bytes: number; bronze_bytes: number };
+  queue: {
+    upload_status_counts: Record<string, number>;
+    running_run_id: number | null;
+    active_stage: string | null;
+  };
+  modes: {
+    enrichment: string;
+    embeddings: string;
+    openai_model: string;
+    embedding_model: string;
+    embedding_dim: number;
+  };
+  recent_failures: { run_id: number; stage: string; error: string; finished_at: string | null }[];
+}
+
+export interface SystemSettings {
+  openai_api_key: string;
+  openai_model: string;
+  embedding_model: string;
+  embedding_dim: number;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init);
   if (!response.ok) {
@@ -281,6 +306,14 @@ export const api = {
   releaseComparison: (ids: number[]) =>
     request<ReleaseComparison>(`/api/analytics/release-comparison?release_ids=${ids.join(',')}`),
   trends: () => request<Trends>('/api/analytics/trends'),
+  systemHealth: () => request<SystemHealth>('/api/system/health'),
+  getSettings: () => request<SystemSettings>('/api/system/settings'),
+  updateSettings: (update: Partial<Omit<SystemSettings, 'embedding_dim'>>) =>
+    request<{ updated: string[] }>('/api/system/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(update),
+    }),
   entityFrequency: (entityType?: string) =>
     request<EntityFrequency>(
       `/api/analytics/entity-frequency${entityType ? `?entity_type=${entityType}` : ''}`,

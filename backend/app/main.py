@@ -12,6 +12,7 @@ from app.routers import (
     qa_tasks,
     releases,
     search,
+    system,
     uploads,
 )
 
@@ -40,3 +41,4 @@ app.include_router(data_quality.router)
 app.include_router(lineage.router)
 app.include_router(dashboard.router)
 app.include_router(analytics.router)
+app.include_router(system.router)

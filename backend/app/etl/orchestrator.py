@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
+from app.config import refresh_runtime_settings
 from app.database import SessionLocal
 from app.etl import chunking, classification, cleaning, embeddings, enrichment, load, metadata
 from app.etl.pdf_extract import extract_pages
@@ -98,6 +99,7 @@ def run_pipeline(upload_id: int) -> None:
             return
         _run_lock.acquire()
         acquired = True
+        refresh_runtime_settings(db)
 
         retry_count = (
             db.query(PipelineRun).filter(PipelineRun.upload_id == upload_id).count()

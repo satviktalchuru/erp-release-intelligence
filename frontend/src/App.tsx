@@ -9,6 +9,7 @@ import QATasks from './pages/QATasks';
 import Search from './pages/Search';
 import DataQuality from './pages/DataQuality';
 import Lineage from './pages/Lineage';
+import System from './pages/System';
 
 export default function App() {
   return (
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/search" element={<Search />} />
         <Route path="/data-quality" element={<DataQuality />} />
         <Route path="/lineage" element={<Lineage />} />
+        <Route path="/system" element={<System />} />
       </Routes>
     </Layout>
   );

@@ -271,6 +271,16 @@ class DataQualityResult(Base):
     dq_run: Mapped["DataQualityRun"] = relationship(back_populates="results")
 
 
+class AppSetting(Base):
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 class Embedding(Base):
     __tablename__ = "embeddings"
     __table_args__ = (UniqueConstraint("entity_type", "entity_id", name="uq_embedding_entity"),)
