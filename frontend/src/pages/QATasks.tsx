@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ColumnDef } from '@tanstack/react-table';
 import { api, QATask } from '../api/client';
-import { EmptyState, Panel, StatusBadge, Table, Td } from '../components/ui';
+import DataGrid from '../components/DataGrid';
+import { StatusBadge } from '../components/ui';
 
 const TASK_TYPES = [
   { value: '', label: 'All task types' },
@@ -11,6 +13,29 @@ const TASK_TYPES = [
   { value: 'validation', label: 'Validation checklist' },
   { value: 'acceptance', label: 'Acceptance criteria' },
   { value: 'risk_area', label: 'Risk areas' },
+];
+
+const qaColumns: ColumnDef<QATask, any>[] = [
+  { accessorKey: 'title', header: 'Task', size: 280,
+    cell: (ctx) => <span className="font-medium">{ctx.getValue()}</span> },
+  { accessorKey: 'task_type', header: 'Type', size: 100,
+    cell: (ctx) => <span className="text-neutral-500">{ctx.getValue()}</span> },
+  { accessorKey: 'feature_title', header: 'Feature', size: 180,
+    cell: (ctx) => (
+      <Link to={`/lineage?type=qa_task&id=${ctx.row.original.id}`} className="text-accent hover:underline">
+        {ctx.getValue() ?? `#${ctx.row.original.feature_id}`}
+      </Link>
+    ) },
+  { accessorKey: 'release_version', header: 'Release', size: 95 },
+  { accessorKey: 'priority', header: 'Priority', size: 85,
+    cell: (ctx) => <StatusBadge value={ctx.getValue()} /> },
+  { accessorKey: 'risk_level', header: 'Risk', size: 85,
+    cell: (ctx) => <StatusBadge value={ctx.getValue()} /> },
+  { accessorKey: 'owner_role', header: 'Owner role', size: 130 },
+  { accessorKey: 'source_page', header: 'Page', size: 60,
+    cell: (ctx) => ctx.getValue() ?? '—' },
+  { accessorKey: 'generated_reason', header: 'Reason', size: 240,
+    cell: (ctx) => <span className="text-[11px] text-neutral-400">{ctx.getValue()}</span> },
 ];
 
 export default function QATasks() {
@@ -42,31 +67,13 @@ export default function QATasks() {
         </select>
       </div>
 
-      <Panel title={`QA tasks (${tasks.length})`}>
-        {tasks.length === 0 ? (
-          <EmptyState message="No QA tasks generated yet." />
-        ) : (
-          <Table headers={['Task', 'Type', 'Feature', 'Release', 'Priority', 'Risk', 'Owner role', 'Page', 'Reason']}>
-            {tasks.map((t) => (
-              <tr key={t.id} className="hover:bg-neutral-50">
-                <Td className="max-w-72 font-medium">{t.title}</Td>
-                <Td className="whitespace-nowrap text-neutral-500">{t.task_type}</Td>
-                <Td className="max-w-48 truncate">
-                  <Link to={`/lineage?type=qa_task&id=${t.id}`} className="text-accent hover:underline">
-                    {t.feature_title ?? `#${t.feature_id}`}
-                  </Link>
-                </Td>
-                <Td className="whitespace-nowrap">{t.release_version ?? '—'}</Td>
-                <Td><StatusBadge value={t.priority} /></Td>
-                <Td><StatusBadge value={t.risk_level} /></Td>
-                <Td className="whitespace-nowrap">{t.owner_role ?? '—'}</Td>
-                <Td>{t.source_page ?? '—'}</Td>
-                <Td className="max-w-64 text-[11px] text-neutral-400">{t.generated_reason}</Td>
-              </tr>
-            ))}
-          </Table>
-        )}
-      </Panel>
+      <DataGrid
+        data={tasks}
+        columns={qaColumns}
+        storageKey="qa-tasks"
+        exportName="qa-tasks"
+        emptyMessage="No QA tasks generated yet."
+      />
     </div>
   );
 }

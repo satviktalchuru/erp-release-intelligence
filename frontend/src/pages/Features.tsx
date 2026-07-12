@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { ColumnDef } from '@tanstack/react-table';
 import { api, Feature, FeatureDetail } from '../api/client';
-import { EmptyState, Panel, StatusBadge, Table, Td } from '../components/ui';
+import DataGrid from '../components/DataGrid';
+import { EmptyState, Panel, StatusBadge } from '../components/ui';
 
 const CATEGORIES = ['', 'New Feature', 'Enhancement', 'Bug Fix', 'Performance', 'Security', 'Compliance', 'Reporting', 'API', 'UI', 'Workflow', 'Integration', 'Database', 'Configuration', 'Migration', 'Deprecation'];
 const LEVELS = ['', 'Low', 'Medium', 'High', 'Critical'];
@@ -10,6 +12,34 @@ function Flag({ on, label }: { on: boolean; label: string }) {
   if (!on) return null;
   return <span className="mr-1 inline-block rounded bg-neutral-100 px-1 py-0.5 text-[10px] font-medium text-neutral-600">{label}</span>;
 }
+
+const featureColumns: ColumnDef<Feature, any>[] = [
+  { accessorKey: 'title', header: 'Title', size: 260,
+    cell: (ctx) => <span className="font-medium">{ctx.getValue()}</span> },
+  { accessorKey: 'vendor_name', header: 'Vendor', size: 110 },
+  { accessorKey: 'release_version', header: 'Release', size: 100 },
+  { accessorKey: 'module_name', header: 'Module', size: 120,
+    cell: (ctx) => ctx.getValue() ?? '—' },
+  { accessorKey: 'category', header: 'Category', size: 110 },
+  { accessorKey: 'impact', header: 'Impact', size: 85,
+    cell: (ctx) => <StatusBadge value={ctx.getValue()} /> },
+  { accessorKey: 'risk', header: 'Risk', size: 85,
+    cell: (ctx) => <StatusBadge value={ctx.getValue()} /> },
+  { id: 'flags', header: 'Flags', size: 140, enableSorting: false,
+    cell: (ctx) => {
+      const f = ctx.row.original;
+      return (
+        <span className="whitespace-nowrap">
+          <Flag on={f.is_mandatory} label="mandatory" />
+          <Flag on={f.is_deprecated} label="deprecated" />
+          <Flag on={f.is_preview} label="preview" />
+          <Flag on={f.is_ga} label="GA" />
+        </span>
+      );
+    } },
+  { accessorKey: 'source_page', header: 'Page', size: 60,
+    cell: (ctx) => ctx.getValue() ?? '—' },
+];
 
 function SummaryBlock({ label, text }: { label: string; text: string | null }) {
   if (!text) return null;
@@ -70,36 +100,15 @@ export default function Features() {
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-5">
         <div className="xl:col-span-3">
-          <Panel title={`Features (${features.length})`}>
-            {features.length === 0 ? (
-              <EmptyState message="No features match the current filters." />
-            ) : (
-              <Table headers={['Title', 'Vendor', 'Release', 'Module', 'Category', 'Impact', 'Risk', 'Flags', 'Page']}>
-                {features.map((f) => (
-                  <tr
-                    key={f.id}
-                    onClick={() => openDetail(f.id)}
-                    className={`cursor-pointer hover:bg-neutral-50 ${detail?.id === f.id ? 'bg-accent-soft' : ''}`}
-                  >
-                    <Td className="max-w-64 font-medium">{f.title}</Td>
-                    <Td className="whitespace-nowrap">{f.vendor_name ?? '—'}</Td>
-                    <Td className="whitespace-nowrap">{f.release_version ?? '—'}</Td>
-                    <Td>{f.module_name ?? '—'}</Td>
-                    <Td>{f.category}</Td>
-                    <Td><StatusBadge value={f.impact} /></Td>
-                    <Td><StatusBadge value={f.risk} /></Td>
-                    <Td className="whitespace-nowrap">
-                      <Flag on={f.is_mandatory} label="mandatory" />
-                      <Flag on={f.is_deprecated} label="deprecated" />
-                      <Flag on={f.is_preview} label="preview" />
-                      <Flag on={f.is_ga} label="GA" />
-                    </Td>
-                    <Td>{f.source_page ?? '—'}</Td>
-                  </tr>
-                ))}
-              </Table>
-            )}
-          </Panel>
+          <DataGrid
+            data={features}
+            columns={featureColumns}
+            storageKey="features"
+            exportName="features"
+            onRowClick={(f) => openDetail(f.id)}
+            isRowActive={(f) => detail?.id === f.id}
+            emptyMessage="No features match the current filters."
+          />
         </div>
         <div className="xl:col-span-2">
           <Panel title="Feature detail">

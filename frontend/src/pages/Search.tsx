@@ -1,7 +1,43 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { ColumnDef } from '@tanstack/react-table';
 import { api, SearchResult } from '../api/client';
-import { EmptyState, Panel, Table, Td } from '../components/ui';
+import DataGrid from '../components/DataGrid';
+import { EmptyState, Panel } from '../components/ui';
+
+const LINKABLE = new Set(['feature', 'chunk', 'qa_task', 'recommended_action']);
+
+const resultColumns: ColumnDef<SearchResult, any>[] = [
+  { accessorKey: 'title', header: 'Title', size: 220,
+    cell: (ctx) => {
+      const r = ctx.row.original;
+      return LINKABLE.has(r.result_type) ? (
+        <Link to={`/lineage?type=${r.result_type}&id=${r.entity_id}`} className="font-medium text-accent hover:underline">
+          {r.title}
+        </Link>
+      ) : (
+        <span className="font-medium">{r.title}</span>
+      );
+    } },
+  { accessorKey: 'result_type', header: 'Type', size: 110,
+    cell: (ctx) => <span className="text-neutral-500">{ctx.getValue()}</span> },
+  { accessorKey: 'vendor', header: 'Vendor', size: 100, cell: (ctx) => ctx.getValue() ?? '—' },
+  { accessorKey: 'release', header: 'Release', size: 95, cell: (ctx) => ctx.getValue() ?? '—' },
+  { accessorKey: 'module', header: 'Module', size: 100, cell: (ctx) => ctx.getValue() ?? '—' },
+  { accessorKey: 'page_number', header: 'Page', size: 60, cell: (ctx) => ctx.getValue() ?? '—' },
+  { accessorKey: 'match_reason', header: 'Match reason', size: 180,
+    cell: (ctx) => {
+      const r = ctx.row.original;
+      return (
+        <span className="text-[11px] text-neutral-400">
+          {r.match_reason}
+          {r.score != null && ` (score ${r.score})`}
+        </span>
+      );
+    } },
+  { accessorKey: 'snippet', header: 'Snippet', size: 280,
+    cell: (ctx) => <span className="text-[12px] text-neutral-600">{ctx.getValue()}</span> },
+];
 
 const SUGGESTIONS = ['Payroll', 'API', 'Finance', 'Security', 'Reports', 'Inventory', 'Localization', 'Deprecated', 'Performance'];
 
@@ -83,39 +119,19 @@ export default function Search() {
         ))}
       </div>
 
-      <Panel title={loading ? 'Searching…' : `Results (${results.length})`}>
-        {!searched ? (
+      {!searched ? (
+        <Panel title="Results">
           <EmptyState message="Run a keyword or semantic search to retrieve structured records." />
-        ) : results.length === 0 ? (
-          <EmptyState message="No matches found." />
-        ) : (
-          <Table headers={['Title', 'Type', 'Vendor', 'Release', 'Module', 'Page', 'Match reason', 'Snippet']}>
-            {results.map((r, i) => (
-              <tr key={`${r.result_type}-${r.entity_id}-${i}`} className="hover:bg-neutral-50">
-                <Td className="max-w-56 font-medium">
-                  {(r.result_type === 'feature' || r.result_type === 'chunk' || r.result_type === 'qa_task' || r.result_type === 'recommended_action') ? (
-                    <Link to={`/lineage?type=${r.result_type}&id=${r.entity_id}`} className="text-accent hover:underline">
-                      {r.title}
-                    </Link>
-                  ) : (
-                    r.title
-                  )}
-                </Td>
-                <Td className="whitespace-nowrap text-neutral-500">{r.result_type}</Td>
-                <Td>{r.vendor ?? '—'}</Td>
-                <Td>{r.release ?? '—'}</Td>
-                <Td>{r.module ?? '—'}</Td>
-                <Td>{r.page_number ?? '—'}</Td>
-                <Td className="max-w-44 text-[11px] text-neutral-400">
-                  {r.match_reason}
-                  {r.score != null && ` (score ${r.score})`}
-                </Td>
-                <Td className="max-w-72 text-[12px] text-neutral-600">{r.snippet}</Td>
-              </tr>
-            ))}
-          </Table>
-        )}
-      </Panel>
+        </Panel>
+      ) : (
+        <DataGrid
+          data={results}
+          columns={resultColumns}
+          storageKey="search-results"
+          exportName="search-results"
+          emptyMessage={loading ? 'Searching…' : 'No matches found.'}
+        />
+      )}
     </div>
   );
 }
