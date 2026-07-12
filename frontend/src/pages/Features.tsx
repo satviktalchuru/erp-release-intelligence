@@ -1,0 +1,165 @@
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { api, Feature, FeatureDetail } from '../api/client';
+import { EmptyState, Panel, StatusBadge, Table, Td } from '../components/ui';
+
+const CATEGORIES = ['', 'New Feature', 'Enhancement', 'Bug Fix', 'Performance', 'Security', 'Compliance', 'Reporting', 'API', 'UI', 'Workflow', 'Integration', 'Database', 'Configuration', 'Migration', 'Deprecation'];
+const LEVELS = ['', 'Low', 'Medium', 'High', 'Critical'];
+
+function Flag({ on, label }: { on: boolean; label: string }) {
+  if (!on) return null;
+  return <span className="mr-1 inline-block rounded bg-neutral-100 px-1 py-0.5 text-[10px] font-medium text-neutral-600">{label}</span>;
+}
+
+function SummaryBlock({ label, text }: { label: string; text: string | null }) {
+  if (!text) return null;
+  return (
+    <div>
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500">{label}</div>
+      <p className="mt-0.5 whitespace-pre-wrap text-[13px] text-neutral-800">{text}</p>
+    </div>
+  );
+}
+
+export default function Features() {
+  const [searchParams] = useSearchParams();
+  const [features, setFeatures] = useState<Feature[]>([]);
+  const [detail, setDetail] = useState<FeatureDetail | null>(null);
+  const [category, setCategory] = useState('');
+  const [impact, setImpact] = useState('');
+  const [risk, setRisk] = useState('');
+  const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    const params: Record<string, string> = {};
+    const releaseId = searchParams.get('release_id');
+    if (releaseId) params.release_id = releaseId;
+    if (category) params.category = category;
+    if (impact) params.impact = impact;
+    if (risk) params.risk = risk;
+    if (query) params.q = query;
+    api.features(params).then(setFeatures).catch(() => {});
+  }, [searchParams, category, impact, risk, query]);
+
+  const openDetail = (id: number) => {
+    api.feature(id).then(setDetail).catch(() => {});
+  };
+
+  const inputCls = 'rounded border border-neutral-300 px-2 py-1 text-xs focus:border-accent focus:outline-none';
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-neutral-200 bg-white px-3 py-2">
+        <input className={inputCls} placeholder="Filter by title" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <select className={inputCls} value={category} onChange={(e) => setCategory(e.target.value)}>
+          {CATEGORIES.map((c) => <option key={c} value={c}>{c || 'Any category'}</option>)}
+        </select>
+        <select className={inputCls} value={impact} onChange={(e) => setImpact(e.target.value)}>
+          {LEVELS.map((l) => <option key={l} value={l}>{l || 'Any impact'}</option>)}
+        </select>
+        <select className={inputCls} value={risk} onChange={(e) => setRisk(e.target.value)}>
+          {LEVELS.map((l) => <option key={l} value={l}>{l || 'Any risk'}</option>)}
+        </select>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-5">
+        <div className="xl:col-span-3">
+          <Panel title={`Features (${features.length})`}>
+            {features.length === 0 ? (
+              <EmptyState message="No features match the current filters." />
+            ) : (
+              <Table headers={['Title', 'Vendor', 'Release', 'Module', 'Category', 'Impact', 'Risk', 'Flags', 'Page']}>
+                {features.map((f) => (
+                  <tr
+                    key={f.id}
+                    onClick={() => openDetail(f.id)}
+                    className={`cursor-pointer hover:bg-neutral-50 ${detail?.id === f.id ? 'bg-accent-soft' : ''}`}
+                  >
+                    <Td className="max-w-64 font-medium">{f.title}</Td>
+                    <Td className="whitespace-nowrap">{f.vendor_name ?? '—'}</Td>
+                    <Td className="whitespace-nowrap">{f.release_version ?? '—'}</Td>
+                    <Td>{f.module_name ?? '—'}</Td>
+                    <Td>{f.category}</Td>
+                    <Td><StatusBadge value={f.impact} /></Td>
+                    <Td><StatusBadge value={f.risk} /></Td>
+                    <Td className="whitespace-nowrap">
+                      <Flag on={f.is_mandatory} label="mandatory" />
+                      <Flag on={f.is_deprecated} label="deprecated" />
+                      <Flag on={f.is_preview} label="preview" />
+                      <Flag on={f.is_ga} label="GA" />
+                    </Td>
+                    <Td>{f.source_page ?? '—'}</Td>
+                  </tr>
+                ))}
+              </Table>
+            )}
+          </Panel>
+        </div>
+        <div className="xl:col-span-2">
+          <Panel title="Feature detail">
+            {!detail ? (
+              <EmptyState message="Select a feature to inspect its enrichment." />
+            ) : (
+              <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-1">
+                <div>
+                  <div className="text-sm font-semibold">{detail.title}</div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-500">
+                    <span>{detail.vendor_name}</span>·<span>{detail.release_version}</span>·
+                    <span>{detail.module_name ?? 'no module'}</span>
+                    {detail.enrichment_source && (
+                      <span className="rounded bg-neutral-100 px-1 py-0.5">enriched by {detail.enrichment_source}</span>
+                    )}
+                  </div>
+                </div>
+                <SummaryBlock label="Executive summary" text={detail.exec_summary} />
+                <SummaryBlock label="Technical summary" text={detail.tech_summary} />
+                <SummaryBlock label="Admin summary" text={detail.admin_summary} />
+                <SummaryBlock label="QA summary" text={detail.qa_summary} />
+                <SummaryBlock label="Migration notes" text={detail.migration_notes} />
+                <SummaryBlock label="Potential risks" text={detail.potential_risks} />
+                <SummaryBlock label="Business impact" text={detail.business_impact} />
+                {detail.actions.length > 0 && (
+                  <div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500">Recommended actions</div>
+                    <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[13px]">
+                      {detail.actions.map((a) => (
+                        <li key={a.id}>
+                          {a.action} {a.is_mandatory && <StatusBadge value="Critical" />}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {detail.entities.length > 0 && (
+                  <div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500">Recognized entities</div>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {detail.entities.slice(0, 20).map((e, i) => (
+                        <span key={i} className="rounded bg-neutral-100 px-1.5 py-0.5 text-[11px]">
+                          <span className="text-neutral-400">{e.entity_type}:</span> {e.entity_value}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {detail.source_excerpt && (
+                  <div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
+                      Source excerpt (page {detail.source_page ?? '—'})
+                    </div>
+                    <pre className="mt-0.5 max-h-40 overflow-y-auto whitespace-pre-wrap rounded bg-neutral-50 p-2 text-[12px] text-neutral-600">
+                      {detail.source_excerpt}
+                    </pre>
+                  </div>
+                )}
+                <Link to={`/lineage?type=feature&id=${detail.id}`} className="inline-block text-xs font-medium text-accent underline">
+                  View source chunk lineage →
+                </Link>
+              </div>
+            )}
+          </Panel>
+        </div>
+      </div>
+    </div>
+  );
+}
