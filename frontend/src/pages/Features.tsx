@@ -32,11 +32,17 @@ export default function Features() {
 
   useEffect(() => {
     const params: Record<string, string> = {};
-    const releaseId = searchParams.get('release_id');
-    if (releaseId) params.release_id = releaseId;
-    if (category) params.category = category;
-    if (impact) params.impact = impact;
-    if (risk) params.risk = risk;
+    // URL-driven filters (drill-down targets from dashboard charts)
+    for (const key of ['release_id', 'vendor', 'module', 'mandatory_only', 'deprecated_only']) {
+      const value = searchParams.get(key);
+      if (value) params[key] = value;
+    }
+    const urlCategory = searchParams.get('category');
+    const urlImpact = searchParams.get('impact');
+    const urlRisk = searchParams.get('risk');
+    if (category || urlCategory) params.category = category || urlCategory!;
+    if (impact || urlImpact) params.impact = impact || urlImpact!;
+    if (risk || urlRisk) params.risk = risk || urlRisk!;
     if (query) params.q = query;
     api.features(params).then(setFeatures).catch(() => {});
   }, [searchParams, category, impact, risk, query]);

@@ -194,6 +194,51 @@ export interface Lineage {
   enrichment_output: Record<string, string | null> | null;
 }
 
+export interface ModuleRiskMatrix {
+  risk_levels: string[];
+  modules: string[];
+  cells: { module: string; counts: number[] }[];
+}
+
+export interface ReleaseBreakdown {
+  release_id: number;
+  vendor: string;
+  version: string;
+  release_date: string | null;
+  feature_count: number;
+  categories: Record<string, number>;
+  risks: Record<string, number>;
+  mandatory_count: number;
+  deprecated_count: number;
+  qa_task_count: number;
+}
+
+export interface ReleaseComparison {
+  releases: ReleaseBreakdown[];
+  deltas: {
+    from: string;
+    to: string;
+    feature_count: number;
+    mandatory_count: number;
+    deprecated_count: number;
+    high_risk: number;
+    qa_task_count: number;
+  }[];
+}
+
+export interface Trends {
+  buckets: string[];
+  series: {
+    vendor: string;
+    points: { features: number; high_risk: number; mandatory: number }[];
+  }[];
+}
+
+export interface EntityFrequency {
+  available_types: string[];
+  entities: { entity_type: string; entity_value: string; count: number }[];
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init);
   if (!response.ok) {
@@ -229,4 +274,12 @@ export const api = {
   triggerDq: () => request<{ id: number }>('/api/data-quality/runs', { method: 'POST' }),
   lineage: (entityType: string, entityId: number) =>
     request<Lineage>(`/api/lineage/${entityType}/${entityId}`),
+  moduleRiskMatrix: () => request<ModuleRiskMatrix>('/api/analytics/module-risk-matrix'),
+  releaseComparison: (ids: number[]) =>
+    request<ReleaseComparison>(`/api/analytics/release-comparison?release_ids=${ids.join(',')}`),
+  trends: () => request<Trends>('/api/analytics/trends'),
+  entityFrequency: (entityType?: string) =>
+    request<EntityFrequency>(
+      `/api/analytics/entity-frequency${entityType ? `?entity_type=${entityType}` : ''}`,
+    ),
 };
