@@ -57,8 +57,11 @@ enrichment and embeddings from the deterministic fallback to the LLM.
 
 ## Demo workflow
 
-1. Open **Uploads** and drop in an ERP release note PDF
-   (e.g. `Oracle_Q3_2026.pdf`, `SAP_2026_FP01.pdf`, `Dynamics365_ReleaseWave2.pdf`).
+1. Open **Uploads** and drop in an ERP release note PDF. Three ready-to-use
+   samples (`Oracle_Q3_2026.pdf`, `SAP_2026_FP01.pdf`,
+   `Dynamics365_ReleaseWave2.pdf`) are in [`samples/`](samples/) — see
+   [samples/README.md](samples/README.md) for what's in them and a primer on
+   the ERP release cycle they simulate.
 2. Click **Process now** and watch the 11-stage timeline on **Pipeline Runs**.
 3. Explore **Releases**, **Features** (with per-feature enrichment),
    **QA Tasks**, and the **Dashboard**.

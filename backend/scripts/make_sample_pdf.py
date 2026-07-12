@@ -81,10 +81,43 @@ SAP_SECTIONS = [
     ]),
 ]
 
-SECTION_SETS = {"oracle": SECTIONS, "sap": SAP_SECTIONS}
+DYNAMICS_SECTIONS = [
+    ("1. Overview", [
+        "Microsoft Dynamics 365 Release Wave 2 2026. Published October 1, 2026. This document "
+        "summarizes new capabilities across Finance, Supply Chain, Sales, and Customer Service.",
+    ]),
+    ("2. Finance", [
+        "2.1 Automated Bank Reconciliation Matching",
+        "A new machine-learning-assisted matching engine is now generally available for bank "
+        "reconciliation. This new feature reduces manual matching effort for high-volume accounts.",
+        "2.2 Deprecation of Legacy Budget Control API",
+        "The legacy Budget Control SOAP endpoint is deprecated and will be removed in a future "
+        "wave. This is a breaking change: integrations must migrate to the modern OData budget "
+        "API. Action required: mandatory migration before end of support.",
+    ]),
+    ("3. Supply Chain", [
+        "3.1 Warehouse Mobile App Performance Improvements",
+        "Scan-to-pick workflows in the warehouse mobile app are faster, reducing average pick "
+        "time by 20 percent. This performance enhancement applies automatically.",
+    ]),
+    ("4. Security", [
+        "4.1 Conditional Access Policy Enforcement",
+        "Conditional access policies are now enforced for all administrator security roles. "
+        "Action required: verify existing service accounts comply with the new policy before "
+        "rollout. Multi-factor authentication (MFA) is mandatory for privileged roles.",
+    ]),
+    ("5. Customer Service", [
+        "5.1 New Omnichannel Routing Dashboard",
+        "A new dashboard for omnichannel case routing is available in preview. Configuration is "
+        "required to enable routing rules per queue before the dashboard reflects live data.",
+    ]),
+]
+
+SECTION_SETS = {"oracle": SECTIONS, "sap": SAP_SECTIONS, "dynamics": DYNAMICS_SECTIONS}
 TITLES = {
     "oracle": ("Oracle Fusion Cloud Applications", "Release Notes — Q3 2026"),
     "sap": ("SAP S/4HANA Cloud", "Release Notes — 2026 FP01"),
+    "dynamics": ("Microsoft Dynamics 365", "Release Notes — Release Wave 2 2026"),
 }
 
 
