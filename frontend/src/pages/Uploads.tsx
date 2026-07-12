@@ -7,6 +7,7 @@ export default function Uploads() {
   const [dragging, setDragging] = useState(false);
   const [message, setMessage] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
   const fileInput = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(() => {
@@ -93,12 +94,49 @@ export default function Uploads() {
 
       {message && <div className="rounded border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-600">{message}</div>}
 
+      <div className="flex items-center gap-2">
+        <button
+          onClick={async () => {
+            try {
+              const { queued } = await api.processAll();
+              setMessage(queued.length ? `Queued ${queued.length} upload(s)` : 'Nothing pending to process');
+              refresh();
+            } catch (e) {
+              setMessage((e as Error).message);
+            }
+          }}
+          className="rounded bg-accent px-3 py-1.5 text-xs font-medium text-white"
+        >
+          Process all pending
+        </button>
+        {selected.size > 0 && (
+          <div className="flex items-center gap-2 rounded border border-neutral-200 bg-white px-2 py-1">
+            <span className="text-[11px] text-neutral-500">{selected.size} selected</span>
+            <button
+              onClick={async () => {
+                for (const id of selected) await api.processUpload(id).catch(() => {});
+                setSelected(new Set());
+                setMessage('Selected uploads queued');
+                refresh();
+              }}
+              className="rounded border border-neutral-300 px-2 py-0.5 text-[11px] font-medium hover:border-accent hover:text-accent"
+            >
+              Process selected
+            </button>
+            <button onClick={() => setSelected(new Set())} className="text-[11px] text-neutral-400 underline">
+              Clear
+            </button>
+          </div>
+        )}
+      </div>
+
       <Panel title="Landing zone">
         {uploads.length === 0 ? (
           <EmptyState message="No uploads yet. Add a PDF above." />
         ) : (
           <Table
             headers={[
+              '',
               'File',
               'Vendor',
               'Release',
@@ -113,6 +151,18 @@ export default function Uploads() {
           >
             {uploads.map((u) => (
               <tr key={u.id}>
+                <Td>
+                  <input
+                    type="checkbox"
+                    checked={selected.has(u.id)}
+                    onChange={(e) => {
+                      const next = new Set(selected);
+                      if (e.target.checked) next.add(u.id);
+                      else next.delete(u.id);
+                      setSelected(next);
+                    }}
+                  />
+                </Td>
                 <Td className="max-w-48 truncate font-medium">{u.file_name}</Td>
                 <Td>{u.vendor_name ?? '—'}</Td>
                 <Td>{u.release_version ?? '—'}</Td>

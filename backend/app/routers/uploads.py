@@ -63,6 +63,22 @@ def get_upload(upload_id: int, db: Session = Depends(get_db)) -> UploadOut:
     return _to_out(db, upload)
 
 
+@router.post("/process-all")
+def process_all(db: Session = Depends(get_db)) -> dict:
+    """Queue every pending (uploaded/failed/cancelled) upload for processing."""
+    pending = (
+        db.query(Upload)
+        .filter(Upload.status.in_(["uploaded", "failed", "cancelled"]))
+        .all()
+    )
+    for upload in pending:
+        upload.status = "queued"
+    db.commit()
+    for upload in pending:
+        threading.Thread(target=run_pipeline, args=(upload.id,), daemon=True).start()
+    return {"queued": [u.id for u in pending]}
+
+
 @router.post("/{upload_id}/process", response_model=UploadOut)
 def process_upload(upload_id: int, db: Session = Depends(get_db)) -> UploadOut:
     upload = db.get(Upload, upload_id)

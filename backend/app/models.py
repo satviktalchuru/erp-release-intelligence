@@ -216,6 +216,7 @@ class PipelineRun(Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     error: Mapped[str | None] = mapped_column(Text)
     retry_count: Mapped[int] = mapped_column(Integer, default=0)
+    cancel_requested: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
     upload: Mapped["Upload"] = relationship(back_populates="runs")
     logs: Mapped[list["ProcessingLog"]] = relationship(back_populates="run", cascade="all, delete-orphan")

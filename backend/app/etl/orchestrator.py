@@ -1,5 +1,6 @@
 """Pipeline orchestration: runs every stage in order with stage-level
 logging (durations, row counts, warnings, errors) and retry-safe failures."""
+import threading
 import traceback
 from datetime import datetime, timezone
 
@@ -26,13 +27,27 @@ STAGES = [
 ]
 
 
+# Runs are serialized: local Postgres + local disk, one pipeline at a time.
+_run_lock = threading.Semaphore(1)
+
+
+class PipelineCancelled(Exception):
+    pass
+
+
 class _StageLogger:
     def __init__(self, db: Session, run: PipelineRun):
         self.db = db
         self.run = run
         self.order = 0
 
+    def _check_cancel(self) -> None:
+        self.db.refresh(self.run)
+        if self.run.cancel_requested:
+            raise PipelineCancelled("cancel requested by operator")
+
     def start(self, stage: str) -> ProcessingLog:
+        self._check_cancel()
         self.order += 1
         log = ProcessingLog(
             run_id=self.run.id,
@@ -76,10 +91,13 @@ def run_pipeline(upload_id: int) -> None:
     """Execute the full pipeline for one upload. Safe to re-run: loading is
     idempotent and a failed run leaves its logs behind for inspection."""
     db = SessionLocal()
+    acquired = False
     try:
         upload = db.get(Upload, upload_id)
         if not upload:
             return
+        _run_lock.acquire()
+        acquired = True
 
         retry_count = (
             db.query(PipelineRun).filter(PipelineRun.upload_id == upload_id).count()
@@ -98,6 +116,11 @@ def run_pipeline(upload_id: int) -> None:
             run.status = "completed"
             upload.status = "completed"
             upload.last_processed_at = datetime.now(timezone.utc)
+        except PipelineCancelled:
+            db.rollback()
+            run.status = "cancelled"
+            run.error = "cancelled by operator"
+            upload.status = "cancelled"
         except Exception as exc:
             db.rollback()
             run.status = "failed"
@@ -106,6 +129,8 @@ def run_pipeline(upload_id: int) -> None:
         run.finished_at = datetime.now(timezone.utc)
         db.commit()
     finally:
+        if acquired:
+            _run_lock.release()
         db.close()
 
 

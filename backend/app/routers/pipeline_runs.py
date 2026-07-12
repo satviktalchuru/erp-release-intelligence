@@ -38,6 +38,18 @@ def list_runs(db: Session = Depends(get_db)) -> list[PipelineRunOut]:
     return [_to_out(run) for run in runs]
 
 
+@router.post("/{run_id}/cancel")
+def cancel_run(run_id: int, db: Session = Depends(get_db)) -> dict:
+    run = db.get(PipelineRun, run_id)
+    if not run:
+        raise HTTPException(status_code=404, detail="Run not found")
+    if run.status != "running":
+        raise HTTPException(status_code=409, detail=f"Run is {run.status}, not running")
+    run.cancel_requested = True
+    db.commit()
+    return {"cancel_requested": run_id}
+
+
 @router.get("/{run_id}", response_model=PipelineRunOut)
 def get_run(run_id: int, db: Session = Depends(get_db)) -> PipelineRunOut:
     run = (

@@ -62,6 +62,22 @@ export default function PipelineRuns() {
           actions={
             <div className="flex items-center gap-2">
               <StatusBadge value={run.status} />
+              {run.status === 'running' && (
+                <button
+                  onClick={() => api.cancelRun(run.id).catch(() => {})}
+                  className="rounded border border-red-300 px-2 py-0.5 text-[11px] font-medium text-red-700 hover:bg-red-50"
+                >
+                  Cancel
+                </button>
+              )}
+              {(run.status === 'failed' || run.status === 'cancelled') && (
+                <button
+                  onClick={() => api.processUpload(run.upload_id).catch(() => {})}
+                  className="rounded border border-neutral-300 px-2 py-0.5 text-[11px] font-medium hover:border-accent hover:text-accent"
+                >
+                  Retry
+                </button>
+              )}
               <button
                 onClick={() => setExpanded(expanded === run.id ? null : run.id)}
                 className="text-[11px] text-accent underline"

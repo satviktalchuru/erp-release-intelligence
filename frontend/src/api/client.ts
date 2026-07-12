@@ -258,6 +258,9 @@ export const api = {
   },
   processUpload: (id: number) =>
     request<Upload>(`/api/uploads/${id}/process`, { method: 'POST' }),
+  processAll: () => request<{ queued: number[] }>('/api/uploads/process-all', { method: 'POST' }),
+  cancelRun: (id: number) =>
+    request<{ cancel_requested: number }>(`/api/pipeline-runs/${id}/cancel`, { method: 'POST' }),
   deleteUpload: (id: number) =>
     request<{ deleted: number }>(`/api/uploads/${id}`, { method: 'DELETE' }),
   pipelineRuns: () => request<PipelineRun[]>('/api/pipeline-runs'),
