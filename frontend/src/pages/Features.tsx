@@ -3,7 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ColumnDef } from '@tanstack/react-table';
 import { api, Feature, FeatureDetail } from '../api/client';
 import DataGrid from '../components/DataGrid';
-import { EmptyState, Panel, StatusBadge } from '../components/ui';
+import Drawer from '../components/Drawer';
+import { StatusBadge } from '../components/ui';
 
 const CATEGORIES = ['', 'New Feature', 'Enhancement', 'Bug Fix', 'Performance', 'Security', 'Compliance', 'Reporting', 'API', 'UI', 'Workflow', 'Integration', 'Database', 'Configuration', 'Migration', 'Deprecation'];
 const LEVELS = ['', 'Low', 'Medium', 'High', 'Critical'];
@@ -81,6 +82,31 @@ export default function Features() {
     api.feature(id).then(setDetail).catch(() => {});
   };
 
+  const detailIndex = detail ? features.findIndex((f) => f.id === detail.id) : -1;
+  const openByOffset = (offset: number) => {
+    const next = features[detailIndex + offset];
+    if (next) openDetail(next.id);
+  };
+
+  // j/k moves the selection through the grid, opening the drawer
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') return;
+      if (e.key === 'j' || e.key === 'k') {
+        e.preventDefault();
+        if (detailIndex < 0) {
+          if (features[0]) openDetail(features[0].id);
+        } else {
+          openByOffset(e.key === 'j' ? 1 : -1);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [features, detailIndex]);
+
   const inputCls = 'rounded border border-neutral-300 px-2 py-1 text-xs focus:border-accent focus:outline-none';
 
   return (
@@ -98,29 +124,32 @@ export default function Features() {
         </select>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-5">
-        <div className="xl:col-span-3">
-          <DataGrid
-            data={features}
-            columns={featureColumns}
-            storageKey="features"
-            exportName="features"
-            onRowClick={(f) => openDetail(f.id)}
-            isRowActive={(f) => detail?.id === f.id}
-            emptyMessage="No features match the current filters."
-          />
-        </div>
-        <div className="xl:col-span-2">
-          <Panel title="Feature detail">
-            {!detail ? (
-              <EmptyState message="Select a feature to inspect its enrichment." />
-            ) : (
-              <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-1">
+      <DataGrid
+        data={features}
+        columns={featureColumns}
+        storageKey="features"
+        exportName="features"
+        onRowClick={(f) => openDetail(f.id)}
+        isRowActive={(f) => detail?.id === f.id}
+        emptyMessage="No features match the current filters."
+      />
+      <p className="text-[10px] text-neutral-400">j / k move selection · ← → previous / next in detail · Esc closes</p>
+
+      <Drawer
+        open={detail !== null}
+        title={detail?.title ?? ''}
+        onClose={() => setDetail(null)}
+        onPrev={detailIndex > 0 ? () => openByOffset(-1) : undefined}
+        onNext={detailIndex >= 0 && detailIndex < features.length - 1 ? () => openByOffset(1) : undefined}
+      >
+        {detail && (
+              <div className="space-y-3">
                 <div>
-                  <div className="text-sm font-semibold">{detail.title}</div>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-500">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-500">
                     <span>{detail.vendor_name}</span>·<span>{detail.release_version}</span>·
                     <span>{detail.module_name ?? 'no module'}</span>
+                    <StatusBadge value={detail.impact} />
+                    <StatusBadge value={detail.risk} />
                     {detail.enrichment_source && (
                       <span className="rounded bg-neutral-100 px-1 py-0.5">enriched by {detail.enrichment_source}</span>
                     )}
@@ -171,10 +200,8 @@ export default function Features() {
                   View source chunk lineage →
                 </Link>
               </div>
-            )}
-          </Panel>
-        </div>
-      </div>
+        )}
+      </Drawer>
     </div>
   );
 }

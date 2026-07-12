@@ -15,12 +15,40 @@ const STATUS_STYLES: Record<string, string> = {
   Low: 'bg-neutral-100 text-neutral-600 border-neutral-200',
 };
 
+const DOT_COLORS: Record<string, string> = {
+  completed: 'bg-emerald-500',
+  passed: 'bg-emerald-500',
+  uploaded: 'bg-neutral-400',
+  queued: 'bg-amber-500',
+  processing: 'bg-blue-500',
+  running: 'bg-blue-500',
+  failed: 'bg-red-500',
+  cancelled: 'bg-neutral-400',
+  'skipped duplicate': 'bg-purple-500',
+  Critical: 'bg-red-500',
+  High: 'bg-orange-500',
+  Medium: 'bg-amber-500',
+  Low: 'bg-neutral-400',
+};
+
 export function StatusBadge({ value }: { value: string }) {
   const style = STATUS_STYLES[value] ?? 'bg-neutral-100 text-neutral-600 border-neutral-200';
+  const dot = DOT_COLORS[value] ?? 'bg-neutral-400';
   return (
-    <span className={`inline-block rounded border px-1.5 py-0.5 text-[11px] font-medium leading-none ${style}`}>
+    <span className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium leading-none ${style}`}>
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />
       {value}
     </span>
+  );
+}
+
+export function Skeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="animate-pulse space-y-2 p-1">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="h-4 rounded bg-neutral-100" style={{ width: `${70 + ((i * 13) % 30)}%` }} />
+      ))}
+    </div>
   );
 }
 

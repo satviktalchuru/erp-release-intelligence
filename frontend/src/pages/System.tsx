@@ -1,13 +1,14 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { api, SystemHealth, SystemSettings } from '../api/client';
+import { useToast } from '../components/Toast';
 import { EmptyState, MetricCard, Panel, StatusBadge, Table, Td, formatBytes, formatDate } from '../components/ui';
 
 export default function System() {
+  const toast = useToast();
   const [health, setHealth] = useState<SystemHealth | null>(null);
   const [settings, setSettings] = useState<SystemSettings | null>(null);
   const [apiKey, setApiKey] = useState('');
   const [model, setModel] = useState('');
-  const [message, setMessage] = useState('');
 
   useEffect(() => {
     const load = () => api.systemHealth().then(setHealth).catch(() => setHealth(null));
@@ -27,11 +28,11 @@ export default function System() {
       if (apiKey.trim()) update.openai_api_key = apiKey.trim();
       if (model.trim()) update.openai_model = model.trim();
       const { updated } = await api.updateSettings(update);
-      setMessage(updated.length ? `Saved: ${updated.join(', ')}` : 'Nothing to save');
+      toast(updated.length ? `Saved: ${updated.join(', ')}` : 'Nothing to save', 'success');
       setApiKey('');
       api.getSettings().then(setSettings).catch(() => {});
     } catch (err) {
-      setMessage((err as Error).message);
+      toast((err as Error).message, 'error');
     }
   };
 
@@ -98,7 +99,6 @@ export default function System() {
               <button type="submit" className="rounded bg-accent px-3 py-1.5 text-xs font-medium text-white">
                 Save settings
               </button>
-              {message && <span className="text-xs text-neutral-500">{message}</span>}
             </div>
             <p className="text-[11px] text-neutral-400">
               Environment variables take precedence over values saved here. Embedding dimension is fixed at{' '}

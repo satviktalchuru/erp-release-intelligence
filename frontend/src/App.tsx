@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
+import { ToastProvider } from './components/Toast';
 import Dashboard from './pages/Dashboard';
 import Uploads from './pages/Uploads';
 import PipelineRuns from './pages/PipelineRuns';
@@ -13,6 +14,7 @@ import System from './pages/System';
 
 export default function App() {
   return (
+    <ToastProvider>
     <Layout>
       <Routes>
         <Route path="/" element={<Dashboard />} />
@@ -27,5 +29,6 @@ export default function App() {
         <Route path="/system" element={<System />} />
       </Routes>
     </Layout>
+    </ToastProvider>
   );
 }

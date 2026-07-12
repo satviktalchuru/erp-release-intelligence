@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, Upload } from '../api/client';
+import { useToast } from '../components/Toast';
 import { EmptyState, Panel, StatusBadge, Table, Td, formatBytes, formatDate } from '../components/ui';
 
 export default function Uploads() {
+  const toast = useToast();
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [dragging, setDragging] = useState(false);
-  const [message, setMessage] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const fileInput = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(() => {
-    api.uploads().then(setUploads).catch((e) => setMessage(e.message));
+    api.uploads().then(setUploads).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -25,13 +26,13 @@ export default function Uploads() {
     for (const file of Array.from(files)) {
       try {
         const result = await api.uploadFile(file);
-        setMessage(
-          result.status === 'skipped duplicate'
-            ? `${file.name}: duplicate checksum, skipped`
-            : `${file.name}: uploaded`,
-        );
+        if (result.status === 'skipped duplicate') {
+          toast(`${file.name}: duplicate checksum, skipped`, 'info');
+        } else {
+          toast(`${file.name}: uploaded`, 'success');
+        }
       } catch (e) {
-        setMessage(`${file.name}: ${(e as Error).message}`);
+        toast(`${file.name}: ${(e as Error).message}`, 'error');
       }
     }
     refresh();
@@ -40,21 +41,21 @@ export default function Uploads() {
   const process = async (id: number) => {
     try {
       await api.processUpload(id);
-      setMessage(`Upload ${id} queued for processing`);
+      toast(`Upload ${id} queued for processing`, 'success');
       refresh();
     } catch (e) {
-      setMessage((e as Error).message);
+      toast((e as Error).message, 'error');
     }
   };
 
   const remove = async (id: number) => {
     try {
       await api.deleteUpload(id);
-      setMessage(`Upload ${id} deleted`);
+      toast(`Upload ${id} deleted`, 'success');
       setConfirmDelete(null);
       refresh();
     } catch (e) {
-      setMessage((e as Error).message);
+      toast((e as Error).message, 'error');
     }
   };
 
@@ -92,17 +93,15 @@ export default function Uploads() {
         />
       </div>
 
-      {message && <div className="rounded border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-600">{message}</div>}
-
       <div className="flex items-center gap-2">
         <button
           onClick={async () => {
             try {
               const { queued } = await api.processAll();
-              setMessage(queued.length ? `Queued ${queued.length} upload(s)` : 'Nothing pending to process');
+              toast(queued.length ? `Queued ${queued.length} upload(s)` : 'Nothing pending to process', 'success');
               refresh();
             } catch (e) {
-              setMessage((e as Error).message);
+              toast((e as Error).message, 'error');
             }
           }}
           className="rounded bg-accent px-3 py-1.5 text-xs font-medium text-white"
@@ -116,7 +115,7 @@ export default function Uploads() {
               onClick={async () => {
                 for (const id of selected) await api.processUpload(id).catch(() => {});
                 setSelected(new Set());
-                setMessage('Selected uploads queued');
+                toast('Selected uploads queued', 'success');
                 refresh();
               }}
               className="rounded border border-neutral-300 px-2 py-0.5 text-[11px] font-medium hover:border-accent hover:text-accent"

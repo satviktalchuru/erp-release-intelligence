@@ -1,24 +1,54 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
+import CommandPalette from './CommandPalette';
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard' },
-  { to: '/uploads', label: 'Uploads' },
-  { to: '/pipeline-runs', label: 'Pipeline Runs' },
-  { to: '/releases', label: 'Releases' },
-  { to: '/features', label: 'Features' },
-  { to: '/qa-tasks', label: 'QA Tasks' },
-  { to: '/search', label: 'Search' },
-  { to: '/data-quality', label: 'Data Quality' },
-  { to: '/lineage', label: 'Lineage' },
-  { to: '/system', label: 'System' },
+const NAV_GROUPS: { title: string; items: { to: string; label: string }[] }[] = [
+  {
+    title: 'Analyze',
+    items: [
+      { to: '/', label: 'Dashboard' },
+      { to: '/releases', label: 'Releases' },
+      { to: '/features', label: 'Features' },
+      { to: '/qa-tasks', label: 'QA Tasks' },
+      { to: '/search', label: 'Search' },
+    ],
+  },
+  {
+    title: 'Data',
+    items: [
+      { to: '/uploads', label: 'Uploads' },
+      { to: '/lineage', label: 'Lineage' },
+      { to: '/data-quality', label: 'Data Quality' },
+    ],
+  },
+  {
+    title: 'Operate',
+    items: [
+      { to: '/pipeline-runs', label: 'Pipeline Runs' },
+      { to: '/system', label: 'System' },
+    ],
+  },
 ];
 
 export default function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const [globalQuery, setGlobalQuery] = useState('');
   const [processing, setProcessing] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') return;
+      if (e.key === '/') {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -46,21 +76,28 @@ export default function Layout({ children }: { children: ReactNode }) {
           <div className="text-[11px] text-neutral-400">Local ETL workspace</div>
         </div>
         <nav aria-label="Main navigation" className="p-2">
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              className={({ isActive }) =>
-                `block rounded px-2.5 py-1.5 text-[13px] ${
-                  isActive
-                    ? 'bg-accent-soft font-semibold text-accent'
-                    : 'text-neutral-600 hover:bg-neutral-100'
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
+          {NAV_GROUPS.map((group) => (
+            <div key={group.title} className="mb-3">
+              <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-widest text-neutral-400">
+                {group.title}
+              </div>
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.to === '/'}
+                  className={({ isActive }) =>
+                    `block rounded px-2.5 py-1.5 text-[13px] ${
+                      isActive
+                        ? 'border-l-2 border-accent bg-accent-soft font-semibold text-accent'
+                        : 'border-l-2 border-transparent text-neutral-600 hover:bg-neutral-100'
+                    }`
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
       </aside>
@@ -81,16 +118,18 @@ export default function Layout({ children }: { children: ReactNode }) {
             }}
           >
             <input
+              ref={searchRef}
               type="search"
               value={globalQuery}
               onChange={(e) => setGlobalQuery(e.target.value)}
-              placeholder="Search releases, features, chunks…"
+              placeholder="Search…  ( / focus · ⌘K palette )"
               className="w-72 rounded border border-neutral-300 px-2.5 py-1 text-xs focus:border-accent focus:outline-none"
             />
           </form>
         </header>
         <main className="min-w-0 flex-1 p-4">{children}</main>
       </div>
+      <CommandPalette />
     </div>
   );
 }

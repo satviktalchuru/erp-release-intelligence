@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { api, DQRun } from '../api/client';
+import { useToast } from '../components/Toast';
 import { EmptyState, Panel, StatusBadge, Table, Td, formatDate } from '../components/ui';
 
 export default function DataQuality() {
+  const toast = useToast();
   const [runs, setRuns] = useState<DQRun[]>([]);
-  const [message, setMessage] = useState('');
 
   const refresh = () => api.dqRuns().then(setRuns).catch(() => {});
 
@@ -15,10 +16,10 @@ export default function DataQuality() {
   const trigger = async () => {
     try {
       await api.triggerDq();
-      setMessage('Validation run triggered');
+      toast('Validation run triggered', 'success');
       refresh();
     } catch (e) {
-      setMessage((e as Error).message);
+      toast((e as Error).message, 'error');
     }
   };
 
@@ -32,7 +33,6 @@ export default function DataQuality() {
           Run checks now
         </button>
       </div>
-      {message && <div className="rounded border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-600">{message}</div>}
 
       {runs.length === 0 ? (
         <EmptyState message="No validation runs recorded yet." />
