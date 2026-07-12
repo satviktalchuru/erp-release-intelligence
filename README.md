@@ -9,6 +9,14 @@ Instead of reading hundreds of pages of release notes, release managers and QA
 leads get structured features, risks, recommended actions, and generated QA
 plans, every one of them traceable back to the exact source page and text chunk.
 
+## Demo
+
+![Walkthrough: uploading a release note PDF, the 11-stage pipeline, dashboard analytics, feature enrichment, search, and lineage](docs/demo.gif)
+
+*Uploading a live third-party release note → 11-stage pipeline → dashboard
+analytics across vendors → feature enrichment detail → QA tasks → keyword and
+semantic search → source lineage → system health.*
+
 ## Architecture at a glance
 
 ```
