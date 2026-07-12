@@ -54,16 +54,51 @@ SECTIONS = [
 ]
 
 
-def build(path: str) -> None:
+SAP_SECTIONS = [
+    ("1. Overview", [
+        "SAP S/4HANA Cloud 2026 FP01 Feature Pack. Published August 15, 2026. This document "
+        "summarizes changes across Finance, Procurement, Sales, and Manufacturing modules.",
+    ]),
+    ("2. Finance", [
+        "2.1 Universal Journal Performance Optimization",
+        "Posting throughput to the universal journal has been improved, reducing period-close "
+        "latency by 30 percent. This performance enhancement applies automatically.",
+        "2.2 New Statutory Reporting for Germany",
+        "Country-specific statutory reports for Germany are now generally available to satisfy "
+        "local regulatory requirements. Compliance teams should review the new report layouts. "
+        "Configuration is required to activate the reporting variant per company code.",
+    ]),
+    ("3. Procurement", [
+        "3.1 Deprecation of Classic Purchase Requisition BAPI",
+        "The classic purchase requisition BAPI is deprecated. This is a breaking change: "
+        "integrations must migrate to the OData Purchase Requisition API before end of support. "
+        "Action required: mandatory migration for all custom workflows consuming the BAPI.",
+    ]),
+    ("4. Sales", [
+        "4.1 New Sales Order Fulfillment Dashboard",
+        "A new dashboard introduces real-time order fulfillment monitoring. This new feature is "
+        "available in preview for early adopter customers and includes configurable KPI tiles.",
+    ]),
+]
+
+SECTION_SETS = {"oracle": SECTIONS, "sap": SAP_SECTIONS}
+TITLES = {
+    "oracle": ("Oracle Fusion Cloud Applications", "Release Notes — Q3 2026"),
+    "sap": ("SAP S/4HANA Cloud", "Release Notes — 2026 FP01"),
+}
+
+
+def build(path: str, vendor: str = "oracle") -> None:
     styles = getSampleStyleSheet()
     heading = ParagraphStyle("H", parent=styles["Heading1"], fontSize=14, spaceAfter=8)
     sub = ParagraphStyle("S", parent=styles["Heading2"], fontSize=11, spaceAfter=6)
     body = ParagraphStyle("B", parent=styles["BodyText"], fontSize=9.5, leading=13)
 
     doc = SimpleDocTemplate(path, pagesize=LETTER, topMargin=0.9 * inch, bottomMargin=0.9 * inch)
-    flow = [Paragraph("Oracle Fusion Cloud Applications", heading),
-            Paragraph("Release Notes — Q3 2026", heading), Spacer(1, 12)]
-    for title, paragraphs in SECTIONS:
+    title_lines = TITLES[vendor]
+    flow = [Paragraph(title_lines[0], heading),
+            Paragraph(title_lines[1], heading), Spacer(1, 12)]
+    for title, paragraphs in SECTION_SETS[vendor]:
         flow.append(Paragraph(title, heading))
         for text in paragraphs:
             style = sub if text[0].isdigit() and text[1] == "." and len(text) < 80 else body
@@ -75,4 +110,6 @@ def build(path: str) -> None:
 
 
 if __name__ == "__main__":
-    build(sys.argv[1] if len(sys.argv) > 1 else "Oracle_Q3_2026.pdf")
+    out = sys.argv[1] if len(sys.argv) > 1 else "Oracle_Q3_2026.pdf"
+    vendor_arg = sys.argv[2] if len(sys.argv) > 2 else "oracle"
+    build(out, vendor_arg)
